@@ -66,7 +66,7 @@ class Swift_Transport_Api_GraphRequestPolicy
                 $status = $cause->getCode();
             } elseif ($cause instanceof ApiException) {
                 $status = $cause->getResponseStatusCode();
-            } elseif ($cause instanceof RequestException && null !== ($response = $cause->getResponse())) {
+            } elseif ($cause instanceof RequestException && method_exists($cause, 'getResponse') && null !== ($response = $cause->getResponse())) {
                 $status = $response->getStatusCode();
             }
             if (\is_int($status) && $status >= 100 && $status <= 599) {

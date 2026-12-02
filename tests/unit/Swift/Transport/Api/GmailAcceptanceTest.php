@@ -161,7 +161,7 @@ class Swift_Transport_Api_GmailAcceptanceTest extends TestCase
             throw new RuntimeException('fixture incomplete body');
         }) : $body;
         [$sdk] = $this->sdk([static function (RequestInterface $request) use ($responseBody, $async) {
-            $error = new GuzzleHttp\Exception\RequestException('fixture incomplete transfer', $request, new Response(200, [], $responseBody));
+            $error = Swift_GuzzleFailureFixture::withResponse('fixture incomplete transfer', $request, new Response(200, [], $responseBody));
             if ($async) {
                 return GuzzleHttp\Promise\Create::rejectionFor($error);
             }

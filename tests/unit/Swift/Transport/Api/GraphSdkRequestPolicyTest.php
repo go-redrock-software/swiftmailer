@@ -27,7 +27,7 @@ class Swift_Transport_Api_GraphSdkRequestPolicyTest extends TestCase
         }
         $wire                                     = [];
         [$client, $adapter, $http, $stack, $auth] = $this->sdk($responses, $wire, $callerRetry);
-        $snapshot                                 = [$http->getConfig(), (string) $stack, $adapter->getBaseUrl()];
+        $snapshot                                 = [$http->getConfig(), Swift_HandlerStackSnapshot::of($stack), $adapter->getBaseUrl()];
         $transport                                = new Swift_Transport_Api_MicrosoftGraphTransport($client, 'sender@safe.test');
         $transport->setLargeAttachmentThreshold(16);
         if ($calendar) {
@@ -58,7 +58,7 @@ class Swift_Transport_Api_GraphSdkRequestPolicyTest extends TestCase
         $this->assertSame($original, $message->toString());
         $this->assertSame($client, (new ReflectionMethod($transport, 'getApiConnection'))->invoke($transport));
         $this->assertSame($adapter, $client->getRequestAdapter());
-        $this->assertSame($snapshot, [$http->getConfig(), (string) $stack, $adapter->getBaseUrl()]);
+        $this->assertSame($snapshot, [$http->getConfig(), Swift_HandlerStackSnapshot::of($stack), $adapter->getBaseUrl()]);
         $this->assertCount($beforeRequests + 1, $auth->contexts);
     }
 
@@ -88,7 +88,7 @@ class Swift_Transport_Api_GraphSdkRequestPolicyTest extends TestCase
             new Response(201, ['Location' => 'https://outlook.office.com/attachments/fixture-id']),
             new Response(202),
         ], $wire);
-        $snapshot  = [$http->getConfig(), (string) $stack];
+        $snapshot  = [$http->getConfig(), Swift_HandlerStackSnapshot::of($stack)];
         $transport = new Swift_Transport_Api_MicrosoftGraphTransport($client);
         $transport->setLargeAttachmentThreshold(16);
         $observer = $this->observe($transport);
@@ -109,7 +109,7 @@ class Swift_Transport_Api_GraphSdkRequestPolicyTest extends TestCase
             $this->assertFalse($request['options']['allow_redirects']);
         }
         $this->assertSame(Swift_Events_SendEvent::RESULT_SUCCESS, $observer->result);
-        $this->assertSame($snapshot, [$http->getConfig(), (string) $stack]);
+        $this->assertSame($snapshot, [$http->getConfig(), Swift_HandlerStackSnapshot::of($stack)]);
         $this->assertSame($adapter, $client->getRequestAdapter());
     }
 
@@ -227,6 +227,8 @@ class Swift_Transport_Api_GraphSdkRequestPolicyTest extends TestCase
         $wire               = [];
         [$client, $adapter] = $this->sdk([new Response(202)], $wire);
         $adapter->setBaseUrl('https://graph.microsoft.us/v1.0');
+        // Kiota 2 binds the base URL when the client is built (request-level baseurl wins over the adapter's).
+        $client = GraphServiceClient::createWithRequestAdapter($adapter);
         $scoped = Swift_Transport_Api_GraphRequestPolicy::scope($adapter);
         $this->assertNotSame($adapter, $scoped);
         $this->assertTrue(\class_exists(Swift\Transport\Api\GraphRequestPolicy::class));

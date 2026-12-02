@@ -36,10 +36,10 @@ $failure   = static function ($request) use ($input) {
     $body     = 'token' === $input['phase'] ? ['error' => $input['code'] >= 500 ? 'server_error' : 'invalid_client', 'error_description' => 'TRACE-PROVIDER-DIAGNOSTIC'] : ['error' => ['code' => 'FixtureFailure', 'message' => 'TRACE-PROVIDER-DIAGNOSTIC']];
     $response = new GuzzleHttp\Psr7\Response($input['code'], ['Content-Type' => 'application/json', 'Location' => 'https://other.safe.test/collect'], \json_encode($body, JSON_THROW_ON_ERROR));
     if ('async-rejected' === $input['kind']) {
-        return GuzzleHttp\Promise\Create::rejectionFor(new GuzzleHttp\Exception\RequestException('TRACE-TRANSFER-DIAGNOSTIC', $request, $response));
+        return GuzzleHttp\Promise\Create::rejectionFor(Swift_GuzzleFailureFixture::withResponse('TRACE-TRANSFER-DIAGNOSTIC', $request, $response));
     }
     if ('rejected' === $input['kind']) {
-        throw new GuzzleHttp\Exception\RequestException('TRACE-TRANSFER-DIAGNOSTIC', $request, $response);
+        throw Swift_GuzzleFailureFixture::withResponse('TRACE-TRANSFER-DIAGNOSTIC', $request, $response);
     }
 
     return $response;

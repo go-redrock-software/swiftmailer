@@ -20,7 +20,7 @@ class Swift_Transport_Api_GraphAcceptanceTest extends TestCase
     public function testAmbiguousAcceptanceCannotReportSuccessContinueOrReplay(string $stage, int $status, mixed $body, string $mode, string $wrapper): void
     {
         [$transport, $client, $http, $stack, $wire, $message, $prefix] = $this->scenario($stage, $status, $body, $mode);
-        $snapshot                                                      = [$http->getConfig(), (string) $stack, $client->getRequestAdapter()];
+        $snapshot                                                      = [$http->getConfig(), Swift_HandlerStackSnapshot::of($stack), $client->getRequestAdapter()];
         $observer                                                      = $this->observe($transport);
         $fallback                                                      = new Swift_Transport_NullTransport(new Swift_Events_SimpleEventDispatcher());
         $fallbackObserver                                              = $this->observe($fallback);
@@ -42,7 +42,7 @@ class Swift_Transport_Api_GraphAcceptanceTest extends TestCase
         $this->assertSame([1, 1, Swift_Events_SendEvent::RESULT_FAILED], [$observer->before, $observer->completed, $observer->result]);
         $this->assertEqualsCanonicalizing(\str_starts_with($stage, 'event') ? ['to@safe.test'] : ['to@safe.test', 'copy@safe.test', 'blind@safe.test'], $failed);
         $this->assertSame($original, $message->toString());
-        $this->assertSame($snapshot, [$http->getConfig(), (string) $stack, $client->getRequestAdapter()]);
+        $this->assertSame($snapshot, [$http->getConfig(), Swift_HandlerStackSnapshot::of($stack), $client->getRequestAdapter()]);
     }
 
     public static function ambiguousResponses(): iterable
@@ -94,13 +94,13 @@ class Swift_Transport_Api_GraphAcceptanceTest extends TestCase
     public function testDocumentedAcceptanceKeepsSdkParsingAndNonseekableBodies(string $stage, bool $nonseekable): void
     {
         [$transport, $client, $http, $stack, $wire, $message, $prefix] = $this->scenario($stage, self::status($stage), null, $nonseekable ? 'nonseekable' : 'normal');
-        $snapshot                                                      = [$http->getConfig(), (string) $stack, $client->getRequestAdapter()];
+        $snapshot                                                      = [$http->getConfig(), Swift_HandlerStackSnapshot::of($stack), $client->getRequestAdapter()];
         $failed                                                        = ['previous@safe.test'];
         $expected                                                      = \str_starts_with($stage, 'event') ? 1 : 3;
         $this->assertSame($expected, $transport->send($message, $failed));
         $this->assertSame([], $failed);
         $this->assertGreaterThanOrEqual($prefix + 1, \count($wire->requests));
-        $this->assertSame($snapshot, [$http->getConfig(), (string) $stack, $client->getRequestAdapter()]);
+        $this->assertSame($snapshot, [$http->getConfig(), Swift_HandlerStackSnapshot::of($stack), $client->getRequestAdapter()]);
     }
 
     public static function validResponses(): iterable
@@ -633,7 +633,7 @@ class Swift_Transport_Api_GraphAcceptanceTest extends TestCase
                 $response = ($wire->rewrite)($request, $response, $current);
             }
             if ($current === $stage && \in_array($mode, ['sync rejected', 'async rejected'], true)) {
-                $error = new GuzzleHttp\Exception\RequestException('PRIVATE-REJECTED-TRANSFER', $request, $response);
+                $error = Swift_GuzzleFailureFixture::withResponse('PRIVATE-REJECTED-TRANSFER', $request, $response);
                 if ('sync rejected' === $mode) {
                     throw $error;
                 }

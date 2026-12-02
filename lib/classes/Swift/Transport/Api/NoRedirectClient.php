@@ -59,11 +59,14 @@ class Swift_Transport_Api_NoRedirectClient implements ClientInterface
         return $this->scopedClient()->requestAsync($method, $uri, self::options($options))->then($this->validateResponse(...));
     }
 
-    #[Override]
+    // No #[Override]: Guzzle 8 removed getConfig() from ClientInterface, Guzzle 7 still declares it.
     public function getConfig(?string $option = null): mixed
     {
         if ('allow_redirects' === $option) {
             return false;
+        }
+        if (!method_exists($this->client, 'getConfig')) {
+            throw new Swift_Transport_NonRetryableException('The SDK HTTP client must expose a Guzzle-compatible configuration.');
         }
         if (null !== $option && 'handler' !== $option) {
             return $this->client->getConfig($option);
@@ -160,7 +163,8 @@ class Swift_Transport_Api_NoRedirectClient implements ClientInterface
 
     private function validateFailure(#[SensitiveParameter] Throwable $error, #[SensitiveParameter] RequestInterface $request): never
     {
-        if ($error instanceof RequestException && null !== ($response = $error->getResponse())) {
+        // Guzzle 8 moved getResponse() from RequestException to its ResponseException subclass.
+        if ($error instanceof RequestException && method_exists($error, 'getResponse') && null !== ($response = $error->getResponse())) {
             $this->validateResponse($response, $request, $error);
         }
         throw $error;

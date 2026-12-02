@@ -496,7 +496,7 @@ class Swift_Transport_Api_GmailSdkRequestPolicyTest extends TestCase
 
     private function snapshot(GoogleClient $sdk, Client $http, HandlerStack $stack): array
     {
-        return [$sdk->getHttpClient(), $sdk->shouldDefer(), $sdk->getAccessToken(), $http->getConfig(), (string) $stack];
+        return [$sdk->getHttpClient(), $sdk->shouldDefer(), $sdk->getAccessToken(), $http->getConfig(), Swift_HandlerStackSnapshot::of($stack)];
     }
 
     private function observe(Swift_Transport $transport): object

@@ -17,7 +17,7 @@ class Swift_Transport_DsnGmailTest extends TestCase
     {
         $wire           = [];
         [$http, $stack] = $this->http([new Response(200, [], '{"id":"accepted"}')], $wire);
-        $snapshot       = [$http->getConfig(), (string) $stack];
+        $snapshot       = [$http->getConfig(), Swift_HandlerStackSnapshot::of($stack)];
         try {
             $transport = (new Swift_Transport_DsnTransportFactory(gmailHttpClient: $http))->fromDsnString('gmail+api://'.$encoded.'@default');
         } catch (Throwable $error) {
@@ -40,7 +40,7 @@ class Swift_Transport_DsnGmailTest extends TestCase
         $this->assertMail($wire[0], $token, $original);
         $this->assertSame([1, 1, Swift_Events_SendEvent::RESULT_SUCCESS], [$observer->before, $observer->completed, $observer->result]);
         $this->assertSame($http, $sdk->getHttpClient());
-        $this->assertSame($snapshot, [$http->getConfig(), (string) $stack]);
+        $this->assertSame($snapshot, [$http->getConfig(), Swift_HandlerStackSnapshot::of($stack)]);
         $this->assertSame($original, $message->toString());
     }
 
@@ -60,7 +60,7 @@ class Swift_Transport_DsnGmailTest extends TestCase
             new Response(200, [], '{"id":"first-mail"}'), new Response(200, [], '{"id":"cached-mail"}'),
             new Response(200, [], '{"access_token":"second-access","expires_in":3600,"token_type":"Bearer"}'), new Response(200, [], '{"id":"renewed-mail"}'),
         ], $wire);
-        $snapshot = [$http->getConfig(), (string) $stack];
+        $snapshot = [$http->getConfig(), Swift_HandlerStackSnapshot::of($stack)];
         try {
             $transport = (new Swift_Transport_DsnTransportFactory(gmailHttpClient: $http))->fromDsnString('gmail+api://'.$userinfo.'@default?refresh_token='.$encoded);
         } catch (Throwable $error) {
@@ -92,7 +92,7 @@ class Swift_Transport_DsnGmailTest extends TestCase
         $this->assertMail($wire[4], 'second-access');
         $this->assertSame($credentials, (new ReflectionProperty(GoogleClient::class, 'credentials'))->getValue($sdk));
         $this->assertSame($http, $sdk->getHttpClient());
-        $this->assertSame($snapshot, [$http->getConfig(), (string) $stack]);
+        $this->assertSame($snapshot, [$http->getConfig(), Swift_HandlerStackSnapshot::of($stack)]);
     }
 
     public static function refreshCredentials(): iterable
@@ -265,7 +265,7 @@ class Swift_Transport_DsnGmailTest extends TestCase
             });
             $response    = new Response(200, [], $body);
             $responses[] = 'interrupted' === $failure ? $response : static function ($request) use ($response) {
-                throw new GuzzleHttp\Exception\RequestException('fixture interrupted transfer', $request, $response);
+                throw Swift_GuzzleFailureFixture::withResponse('fixture interrupted transfer', $request, $response);
             };
         }
         [$http]    = $this->http($responses, $wire);

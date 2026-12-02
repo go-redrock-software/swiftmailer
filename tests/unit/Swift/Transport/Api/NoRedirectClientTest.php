@@ -29,7 +29,7 @@ class Swift_Transport_Api_NoRedirectClientTest extends TestCase
         ), 'caller_retry');
         $original    = new Client(['handler' => $stack, 'allow_redirects' => ['strict' => true], 'timeout' => 19]);
         $before      = $original->getConfig();
-        $stackBefore = (string) $stack;
+        $stackBefore = Swift_HandlerStackSnapshot::of($stack);
         $guard       = new Swift_Transport_Api_NoRedirectClient($original);
         $client      = $configuration ? new Client($guard->getConfig()) : $guard;
         for ($attempt = 0; $attempt < 2; ++$attempt) {
@@ -45,7 +45,7 @@ class Swift_Transport_Api_NoRedirectClientTest extends TestCase
         $this->assertFalse($wire[0][1]['allow_redirects']);
         $this->assertSame(19, $wire[0][1]['timeout']);
         $this->assertSame($before, $original->getConfig());
-        $this->assertSame($stackBefore, (string) $stack);
+        $this->assertSame($stackBefore, Swift_HandlerStackSnapshot::of($stack));
         $this->assertFalse($guard->getConfig('allow_redirects'));
         $this->assertSame(19, $guard->getConfig('timeout'));
         $this->assertNotSame($stack, $guard->getConfig('handler'));
@@ -89,7 +89,7 @@ class Swift_Transport_Api_NoRedirectClientTest extends TestCase
     /** @dataProvider invalidConfigurations */
     public function testUnsupportedConfigurationFailsBeforeCreatingANetworkClient(mixed $configuration): void
     {
-        $original = $this->createMock(ClientInterface::class);
+        $original = $this->createMock(Client::class);
         $original->method('getConfig')->willReturn($configuration);
         $original->expects($this->never())->method('send');
         $guard = new Swift_Transport_Api_NoRedirectClient($original);

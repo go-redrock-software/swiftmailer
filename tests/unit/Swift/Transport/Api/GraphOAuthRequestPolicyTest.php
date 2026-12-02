@@ -382,7 +382,7 @@ class Swift_Transport_Api_GraphOAuthRequestPolicyTest extends TestCase
             };
             $oauth->invalid = true;
         } elseif ('invalid HTTP configuration' === $kind) {
-            $http = $this->createMock(GuzzleHttp\ClientInterface::class);
+            $http = $this->createMock(GuzzleHttp\Client::class);
             $http->method('getConfig')->willReturn(null);
             $http->expects($this->never())->method('send');
             $oauth->setHttpClient($http);
@@ -649,7 +649,7 @@ class Swift_Transport_Api_GraphOAuthRequestPolicyTest extends TestCase
 
     private function snapshot(object $fixture): array
     {
-        return [$fixture->client->getRequestAdapter(), $fixture->auth->getAccessTokenProvider(), $fixture->provider->getOauthProvider(), $fixture->provider->getAccessTokenCache(), $fixture->oauth->getHttpClient(), $fixture->tokenHttp->getConfig(), (string) $fixture->tokenStack, $fixture->resourceHttp->getConfig(), (string) $fixture->resourceStack];
+        return [$fixture->client->getRequestAdapter(), $fixture->auth->getAccessTokenProvider(), $fixture->provider->getOauthProvider(), $fixture->provider->getAccessTokenCache(), $fixture->oauth->getHttpClient(), $fixture->tokenHttp->getConfig(), Swift_HandlerStackSnapshot::of($fixture->tokenStack), $fixture->resourceHttp->getConfig(), Swift_HandlerStackSnapshot::of($fixture->resourceStack)];
     }
 
     private function cachedToken(bool $fresh): AccessToken

@@ -20,7 +20,7 @@ class Swift_Transport_DsnGraphTest extends TestCase
         $tokens                   = [];
         [$http, $stack]           = $this->http([new Response(202)], $wire);
         [$tokenHttp, $tokenStack] = $this->http([], $tokens);
-        $snapshot                 = [$http->getConfig(), (string) $stack, $tokenHttp->getConfig(), (string) $tokenStack];
+        $snapshot                 = [$http->getConfig(), Swift_HandlerStackSnapshot::of($stack), $tokenHttp->getConfig(), Swift_HandlerStackSnapshot::of($tokenStack)];
         $transport                = $this->create('microsoft-graph://'.$encoded.'@default'.(null === $mailbox ? '' : '?user_id='.\rawurlencode($mailbox)), $http, $tokenHttp);
         $client                   = $this->client($transport, $http);
         $this->assertSame([], $wire);
@@ -40,7 +40,7 @@ class Swift_Transport_DsnGraphTest extends TestCase
         $this->assertFalse($wire[0]['options']['allow_redirects']);
         $payload = \json_decode($wire[0]['body'], true, flags: JSON_THROW_ON_ERROR);
         $this->assertSame('blind@safe.test', $payload['Message']['bccRecipients'][0]['emailAddress']['address']);
-        $this->assertSame($snapshot, [$http->getConfig(), (string) $stack, $tokenHttp->getConfig(), (string) $tokenStack]);
+        $this->assertSame($snapshot, [$http->getConfig(), Swift_HandlerStackSnapshot::of($stack), $tokenHttp->getConfig(), Swift_HandlerStackSnapshot::of($tokenStack)]);
         $this->assertSame($client, (new ReflectionMethod($transport, 'getApiConnection'))->invoke($transport));
     }
 
@@ -63,7 +63,7 @@ class Swift_Transport_DsnGraphTest extends TestCase
             new Response(200, ['Content-Type' => 'application/json'], '{"access_token":"first-access","expires_in":3600,"token_type":"Bearer"}'),
             new Response(200, ['Content-Type' => 'application/json'], '{"access_token":"second-access","expires_in":3600,"token_type":"Bearer"}'),
         ], $tokens);
-        $snapshot  = [$http->getConfig(), (string) $stack, $tokenHttp->getConfig(), (string) $tokenStack];
+        $snapshot  = [$http->getConfig(), Swift_HandlerStackSnapshot::of($stack), $tokenHttp->getConfig(), Swift_HandlerStackSnapshot::of($tokenStack)];
         $transport = $this->create('microsoft-graph://'.$userinfo.'@default?tenant_id='.\rawurlencode($tenant).'&user_id='.\rawurlencode($mailbox), $http, $tokenHttp);
         $client    = $this->client($transport, $http);
         $auth      = (new ReflectionProperty(GuzzleRequestAdapter::class, 'authenticationProvider'))->getValue($client->getRequestAdapter());
@@ -99,7 +99,7 @@ class Swift_Transport_DsnGraphTest extends TestCase
             $this->assertStringNotContainsString($secret, $entry['body']);
         }
         $this->assertTrue($tokenHttp === $provider->getOauthProvider()->getHttpClient());
-        $this->assertSame($snapshot, [$http->getConfig(), (string) $stack, $tokenHttp->getConfig(), (string) $tokenStack]);
+        $this->assertSame($snapshot, [$http->getConfig(), Swift_HandlerStackSnapshot::of($stack), $tokenHttp->getConfig(), Swift_HandlerStackSnapshot::of($tokenStack)]);
     }
 
     public static function applicationDsns(): iterable
@@ -443,12 +443,12 @@ class Swift_Transport_DsnGraphTest extends TestCase
         $wire           = [];
         [$http, $stack] = $this->http([new Response(202)], $wire);
         $compatible     = new Swift_Transport_Api_NoRedirectClient($http);
-        $snapshot       = [$http->getConfig(), (string) $stack, $compatible->getConfig()];
+        $snapshot       = [$http->getConfig(), Swift_HandlerStackSnapshot::of($stack), $compatible->getConfig()];
         $transport      = (new Swift_Transport_DsnTransportFactory(graphHttpClient: $compatible))->fromDsnString('microsoft-graph://0@default');
         $this->client($transport, $http);
         $this->assertSame(3, $transport->send($this->message()));
         $this->assertSame('Bearer 0', $wire[0]['request']->getHeaderLine('Authorization'));
-        $this->assertSame($snapshot, [$http->getConfig(), (string) $stack, $compatible->getConfig()]);
+        $this->assertSame($snapshot, [$http->getConfig(), Swift_HandlerStackSnapshot::of($stack), $compatible->getConfig()]);
     }
 
     /** @dataProvider badResourceClients */

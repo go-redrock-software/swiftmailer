@@ -1,7 +1,6 @@
 <?php
 
 use GuzzleHttp\Client;
-use GuzzleHttp\Exception\RequestException;
 use GuzzleHttp\Handler\MockHandler;
 use GuzzleHttp\HandlerStack;
 use GuzzleHttp\Psr7\Request;
@@ -44,7 +43,7 @@ class Swift_Transport_Api_GraphFailureMetadataTest extends TestCase
         yield 'Kiota status outranks exception code' => [$api(403, 503), 403, false, false];
         yield 'HTTP 500 remains transient' => [$api(500), 500, false, true];
         yield 'nested HTTP outranks outer application code' => [new RuntimeException('TRACE-wrapper', 17, $api(429)), 429, false, true];
-        yield 'nested Guzzle response' => [new RuntimeException('TRACE-wrapper', 17, new RequestException('TRACE-http', new Request('POST', 'https://graph.safe.test/'), new Response(503))), 503, false, true];
+        yield 'nested Guzzle response' => [new RuntimeException('TRACE-wrapper', 17, Swift_GuzzleFailureFixture::withResponse('TRACE-http', new Request('POST', 'https://graph.safe.test/'), new Response(503))), 503, false, true];
         yield 'redirect marker precedes nested status' => [new Swift_Transport_NonRetryableException('TRACE-redirect', 307, $api(403)), 307, true, false];
         yield 'PHP Error remains terminal' => [new RuntimeException('TRACE-wrapper', 17, new TypeError('TRACE-error')), 17, true, false];
         yield 'missing response status' => [$api(null, 42), 42, false, false];

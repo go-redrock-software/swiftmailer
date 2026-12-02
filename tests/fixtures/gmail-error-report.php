@@ -16,7 +16,7 @@ $handler  = new GuzzleHttp\Handler\MockHandler([static function ($request) use (
         $status = match ($input['scenario']) {
             'rejected-success' => 200, 'rejected-denied' => 403, 'rejected-server' => 503
         };
-        throw new GuzzleHttp\Exception\RequestException('TRACE-INCOMPLETE-TRANSFER', $request, new GuzzleHttp\Psr7\Response($status, [], '{}'));
+        throw Swift_GuzzleFailureFixture::withResponse('TRACE-INCOMPLETE-TRANSFER', $request, new GuzzleHttp\Psr7\Response($status, [], '{}'));
     }
     if (\str_contains($input['scenario'], 'type-error')) {
         throw new TypeError('TRACE-PHP-DIAGNOSTIC');
